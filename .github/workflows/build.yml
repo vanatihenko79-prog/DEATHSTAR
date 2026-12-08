@@ -1,0 +1,23 @@
+name: build-mac
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --target Deathstar_VST3 --config Release -j4
+      - name: Sign (ad-hoc) and zip
+        run: |
+          VST=$(find build -name Deathstar.vst3 -maxdepth 4 | head -1)
+          echo "Found: $VST"
+          codesign --force --deep -s - "$VST"
+          ditto -c -k --keepParent "$VST" Deathstar-mac-vst3.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Deathstar-mac-vst3
+          path: Deathstar-mac-vst3.zip
